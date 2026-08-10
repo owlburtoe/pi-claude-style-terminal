@@ -21,16 +21,16 @@ One rule drives the work: capture, do not guess. When I wanted to know how Claud
 - Results read as sentences, such as `Wrote 3 lines to <path>` and `Added 2 lines, removed 2 lines`, instead of stat bars.
 - Common read-only shell one-liners render semantically, so `nl -ba file | sed -n '1,200p'` shows up as `Read file (lines 1-200)`.
 - Transcript grammar matches Claude Code v2.1.207: `❯` user rows with no box, `⏺` bullets at column 0, `(ctrl+o to expand)` hints, and `✻ Cooked for 8s` worked lines. See [docs/plans/2026-07-13-current-cc-grammar.md](docs/plans/2026-07-13-current-cc-grammar.md).
-- OpenAI-style tools get the same treatment: `apply_patch` renders parsed diff previews in the call phase, and `webfetch`, `web_search`, `fetch_content`, task tools, and context tools get Claude-style rows.
+- OpenAI-style tools get the same treatment: `apply_patch` renders parsed diff previews in the call phase, and `webfetch`, `web_search`, `fetch_content`, task tools, and context tools get Claude-style rows. The task list wrapper also keeps live tasks attached to the working indicator and editor the way Claude Code does.
 - The palette follows your active pi theme by default, with borders, connectors, dim text, spinner accent, and diff backgrounds re-derived on every theme change. Thinking labels, message spacing, spinner verbs, and worked verbs are all configurable.
 
 ## Requirements
 
-pi 0.74.0 or newer. pi renamed its npm scope from `@mariozechner/*` to `@earendil-works/*` in 0.74.0, and this package imports the new scope. If you are on an older pi, run `pi update` first.
+pi 0.84.0 or newer. Claudify relies on pi's native fullscreen TUI and current extension interfaces. If you are on an older pi, run `pi update` first.
 
 ## Configuration
 
-Open the Claudify screen with `/claudify`. Use `/tui` to toggle the session-local fullscreen TUI mode on and off. In `/tui`, Claudify owns a bounded transcript viewport while Pi's editor/footer stay pinned; Page Up/Page Down (fn+↑/fn+↓ on macOS) scroll about half a viewport, mouse wheels and trackpads scroll by row, and a scrolled view shows `Jump to bottom: fn+↓ to scroll`. Hold Shift to bypass mouse reporting for terminal text selection. From the Hub, use the arrow keys to choose a Section and press Enter to open it. Press Esc to return to the Hub, then Esc again to close the screen.
+Open the Claudify screen with `/claudify`. From the Hub, use the arrow keys to choose a Section and press Enter to open it. Press Esc to return to the Hub, then Esc again to close the screen. For fullscreen operation, choose **TUI mode → fullscreen** in pi's `/settings` or launch pi with `--tui-mode fullscreen`; pi owns the viewport, scrolling, and terminal lifecycle.
 
 Most rows save as soon as they change. Pickers preview the highlighted choice live; Enter commits it, while Esc cancels the preview and restores the saved value.
 
@@ -84,7 +84,7 @@ The 2.0.0 release removes the legacy runtime commands. Their settings now live h
 | `/cc-message style\|spacing\|…-prefix\|hidden-thinking-label` | Messages → the matching rows |
 | `/cc-message verbs …` | Spinner → **After finishing** verb editor |
 
-The screen writes user-scoped settings to `~/.pi/settings.json`. Settings written by 1.x remain compatible: `spinnerVerbColor` is read as `spinnerColor`, and `toolBackground: "border"` is read as `"outlines"`. `/tui` is session-local, TUI-only, and leaves no setting or persistence behind; when transcript output overflows, it owns the live viewport and returns to the bottom on submit.
+The screen writes user-scoped settings to `~/.pi/settings.json`. Settings written by 1.x remain compatible: `spinnerVerbColor` is read as `spinnerColor`, and `toolBackground: "border"` is read as `"outlines"`.
 
 ## Notes
 

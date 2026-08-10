@@ -1,7 +1,7 @@
 # Claude Code task list — capture and reproduction design
 
 Date: 2026-08-01
-Status: capture-backed investigation; implementation not started
+Status: capture-backed investigation; implemented
 
 ## Goal
 
@@ -369,6 +369,20 @@ assembled tests do not validate pi's private widget-container contracts.
 Completed-list clearing remains owned by pi-tasks in this slice. Before changing that
 behavior, isolate a Claude capture that moves a fully completed list from working to idle
 and codify the exact clearing point; do not infer it from the current mixed-state sample.
+
+## Outcome / validation
+
+The guarded `extensions/task-list.ts` seam now wraps only pi-tasks' authoritative
+`"tasks"` widget through `InteractiveMode` private seams, with captured active rows
+attached to the working indicator and idle rows above the editor. The module preserves
+blocker/agent suffixes, uses `activeForm` for the spinner phrase, and fails open on
+unsupported or malformed grammar without adding settings, timers, or persistence.
+
+`scripts/test-task-list.ts`, the full suite, and the strict manual typecheck pass. A real
+Pi 0.84.0 PTY smoke against the local checkout verified active and idle mixed lists,
+`/reload` without duplicate widget chrome, native fullscreen mode, and regular mode with
+`clearOnShrink` both enabled and disabled. Both user/project package settings and every
+temporary tmux session were restored afterward.
 
 ## Main risk
 

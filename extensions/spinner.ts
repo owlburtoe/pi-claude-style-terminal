@@ -2,6 +2,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Loader } from "@earendil-works/pi-tui";
 
 import { readSettings } from "./settings.ts";
+import { getTaskActiveFormOverride } from "./task-list.ts";
 
 // ---------------------------------------------------------------------------
 // Patch built-in Loader with Claude/OpenBrawd-style glyphs.
@@ -674,9 +675,10 @@ export default function (pi: ExtensionAPI) {
 			statusParts.push(`thought for ${Math.max(1, Math.round(thinkingStatus / 1000))}s`);
 		}
 
+		const displayVerb = sanitizeSpinnerVerb(getTaskActiveFormOverride()) ?? currentVerb;
 		let message = shimmerActive()
-			? colorizeShimmerVerb(`${currentVerb}…`, elapsed)
-			: `${CLAUDE_ORANGE}${currentVerb}…${RESET}`;
+			? colorizeShimmerVerb(`${displayVerb}…`, elapsed)
+			: `${CLAUDE_ORANGE}${displayVerb}…${RESET}`;
 		if (statusParts.length > 0) {
 			message += statusText(` (${statusParts.join(" · ")})`);
 		}

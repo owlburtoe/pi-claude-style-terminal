@@ -14,7 +14,6 @@ import {
 	AssistantMessageComponent,
 	CompactionSummaryMessageComponent,
 	CustomMessageComponent,
-	Theme as PiTheme,
 	ToolExecutionComponent,
 	UserMessageComponent,
 	createBashTool,
@@ -45,7 +44,6 @@ import type { BundledLanguage, BundledTheme } from "shiki";
 
 import { ClaudifyScreen } from "./claudify-screen.ts";
 import { installClaudeFooter, normalizeHexColor, patchEditorBorderColor } from "./footer.ts";
-import { registerFullscreenTui } from "./fullscreen-tui.ts";
 import {
 	describeInspectionsActive,
 	describeInspectionsDone,
@@ -53,6 +51,7 @@ import {
 } from "./inspection-summary.ts";
 import { describeEdit, describeWrite, type SummaryEmphasis } from "./mutation-summary.ts";
 import { readSettings } from "./settings.ts";
+import { installTaskListIntegration } from "./task-list.ts";
 import {
 	DEFAULT_HIDDEN_THINKING_LABEL,
 	DEFAULT_USER_PREFIX,
@@ -242,7 +241,12 @@ function themeFgKeys(theme: unknown): string[] {
 	return [];
 }
 
-function colorToRgb(value: string): { r: number; g: number; b: number } | null {
+type Rgb = { r: number; g: number; b: number };
+
+// 6x6x6 color cube channel values used by pi's 256-color fallback.
+const CUBE_VALUES = [0, 95, 135, 175, 215, 255];
+
+function colorToRgb(value: string): Rgb | null {
 	const hex = /^#([0-9a-fA-F]{6})$/.exec(value);
 	if (hex) {
 		return {
@@ -261,9 +265,8 @@ function colorToRgb(value: string): { r: number; g: number; b: number } | null {
 		return { r: v, g: v, b: v };
 	}
 	if (n >= 16 && n <= 231) {
-		const cube = [0, 95, 135, 175, 215, 255];
 		const c = n - 16;
-		return { r: cube[Math.floor(c / 36)], g: cube[Math.floor(c / 6) % 6], b: cube[c % 6] };
+		return { r: CUBE_VALUES[Math.floor(c / 36)], g: CUBE_VALUES[Math.floor(c / 6) % 6], b: CUBE_VALUES[c % 6] };
 	}
 	return null;
 }
@@ -275,19 +278,47 @@ function storedHexColor(value: unknown): CustomHexColor | null {
 	return normalizeHexColor(value) as CustomHexColor | null;
 }
 
+const ANSI256_GRAYS = Array.from({ length: 24 }, (_, index) => 8 + index * 10);
+
+function closestAnsiValueIndex(value: number, candidates: number[]): number {
+	let closestIndex = 0;
+	let closestDistance = Number.POSITIVE_INFINITY;
+	for (let index = 0; index < candidates.length; index += 1) {
+		const distance = Math.abs(value - candidates[index]);
+		if (distance < closestDistance) {
+			closestDistance = distance;
+			closestIndex = index;
+		}
+	}
+	return closestIndex;
+}
+
+function ansi256Index({ r, g, b }: Rgb): number {
+	const rIndex = closestAnsiValueIndex(r, CUBE_VALUES);
+	const gIndex = closestAnsiValueIndex(g, CUBE_VALUES);
+	const bIndex = closestAnsiValueIndex(b, CUBE_VALUES);
+	const [cubeR, cubeG, cubeB] = [CUBE_VALUES[rIndex], CUBE_VALUES[gIndex], CUBE_VALUES[bIndex]];
+	const distance = (red: number, green: number, blue: number): number =>
+		(red - r) ** 2 * 0.299 + (green - g) ** 2 * 0.587 + (blue - b) ** 2 * 0.114;
+	const cubeDistance = distance(cubeR, cubeG, cubeB);
+	const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+	const grayIndex = closestAnsiValueIndex(gray, ANSI256_GRAYS);
+	const grayValue = ANSI256_GRAYS[grayIndex];
+	const nearlyNeutral = Math.max(r, g, b) - Math.min(r, g, b) < 10;
+	return nearlyNeutral && distance(grayValue, grayValue, grayValue) < cubeDistance
+		? 232 + grayIndex
+		: 16 + 36 * rIndex + 6 * gIndex + bIndex;
+}
+
 function ansiFromHex(theme: unknown, hex: CustomHexColor, layer: "foreground" | "background"): string | null {
 	const rgb = colorToRgb(hex);
 	if (!rgb) return null;
-	const normalized = `#${[rgb.r, rgb.g, rgb.b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-	const mode = (theme as any)?.mode === "256color" ? "256color" : "truecolor";
-	// Constructing a minimal pi Theme delegates 256-color conversion to pi's
-	// own rgbTo256 implementation instead of maintaining a second quantizer.
-	const converter = new PiTheme(
-		{ accent: normalized, thinkingXhigh: normalized } as any,
-		{ userMessageBg: normalized } as any,
-		mode,
-	);
-	return layer === "foreground" ? converter.getFgAnsi("accent") : converter.getBgAnsi("userMessageBg");
+	const ansiLayer = layer === "foreground" ? 38 : 48;
+	// Theme construction requires every current token; direct conversion stays
+	// stable when pi adds unrelated theme keys.
+	return (theme as any)?.mode === "256color"
+		? `\x1b[${ansiLayer};5;${ansi256Index(rgb)}m`
+		: `\x1b[${ansiLayer};2;${rgb.r};${rgb.g};${rgb.b}m`;
 }
 
 function isDarkTheme(theme: unknown): boolean {
@@ -2192,10 +2223,7 @@ function loadDiffConfig(): DiffUserConfig {
 	};
 }
 
-// 6x6x6 color cube channel values used by pi's 256color fallback.
-const CUBE_VALUES = [0, 95, 135, 175, 215, 255];
-
-function xterm256ToRgb(index: number): { r: number; g: number; b: number } | null {
+function xterm256ToRgb(index: number): Rgb | null {
 	if (!Number.isInteger(index) || index < 0 || index > 255) return null;
 	if (index < 16) {
 		// Standard 16 ANSI colors — terminal-defined, approximate with VS Code defaults.
@@ -2220,7 +2248,7 @@ function xterm256ToRgb(index: number): { r: number; g: number; b: number } | nul
 	return { r: level, g: level, b: level };
 }
 
-function parseAnsiRgb(ansi: string): { r: number; g: number; b: number } | null {
+function parseAnsiRgb(ansi: string): Rgb | null {
 	if (!ansi) return null;
 	const esc = "\u001b";
 	// Truecolor: \e[38;2;R;G;Bm or \e[48;2;R;G;Bm
@@ -2256,8 +2284,6 @@ function hexToFgAnsi(hex: string): string {
 // (either truecolor or 256color depending on the terminal). We parse those
 // back into RGB so we can mix tints for diff backgrounds.
 // ---------------------------------------------------------------------------
-
-type Rgb = { r: number; g: number; b: number };
 
 function safeFgAnsi(theme: any, key: string): string | null {
 	try {
@@ -4737,8 +4763,8 @@ export default function (pi: ExtensionAPI): void {
 	patchToolExecutionRenderers();
 	patchEditorBorderColor();
 	applyDiffPalette();
+	installTaskListIntegration(pi);
 	registerThinkingLabels(pi);
-	registerFullscreenTui(pi);
 
 	pi.registerCommand("claudify", {
 		description: "Open the Claudify settings screen",
