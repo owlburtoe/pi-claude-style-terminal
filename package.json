@@ -29,12 +29,12 @@
     "extensions/index.ts",
     "extensions/claudify-screen.ts",
     "extensions/footer.ts",
-    "extensions/fullscreen-tui.ts",
     "extensions/inspection-summary.ts",
     "extensions/message-chrome.ts",
     "extensions/mutation-summary.ts",
     "extensions/settings.ts",
-    "extensions/spinner.ts"
+    "extensions/spinner.ts",
+    "extensions/task-list.ts"
   ],
   "scripts": {
     "bench:tools": "bun scripts/benchmark-tools.ts",
@@ -45,10 +45,10 @@
     "test:diff-body": "bun scripts/test-diff-body.ts",
     "test:inspection-summary": "bun scripts/test-inspection-summary.ts",
     "test:mutation-summary": "bun scripts/test-mutation-summary.ts",
-    "test": "bun scripts/test-settings-reader.ts && bun scripts/test-message-chrome.ts && bun scripts/test-compaction.ts && bun scripts/test-bash-display.ts && bun scripts/test-inspection-summary.ts && bun scripts/test-mutation-summary.ts && bun scripts/test-diff-body.ts && bun scripts/test-worked-verbs.ts && bun scripts/test-tool-chrome.ts && bun scripts/test-mcp-display.ts && bun scripts/test-readonly-aggregation.ts && bun scripts/test-spinner-cadence.ts && bun scripts/test-plane-refs.ts && bun scripts/test-claudify-hub.ts && bun scripts/test-fullscreen-tui.ts && bun scripts/test-footer.ts",
+    "test": "bun scripts/test-settings-reader.ts && bun scripts/test-message-chrome.ts && bun scripts/test-compaction.ts && bun scripts/test-bash-display.ts && bun scripts/test-inspection-summary.ts && bun scripts/test-mutation-summary.ts && bun scripts/test-diff-body.ts && bun scripts/test-worked-verbs.ts && bun scripts/test-tool-chrome.ts && bun scripts/test-mcp-display.ts && bun scripts/test-readonly-aggregation.ts && bun scripts/test-spinner-cadence.ts && bun scripts/test-task-list.ts && bun scripts/test-plane-refs.ts && bun scripts/test-claudify-hub.ts && bun scripts/test-footer.ts",
     "test:footer": "bun scripts/test-footer.ts",
-    "test:fullscreen-tui": "bun scripts/test-fullscreen-tui.ts",
     "test:spinner-cadence": "bun scripts/test-spinner-cadence.ts",
+    "test:task-list": "bun scripts/test-task-list.ts",
     "test:plane-refs": "bun scripts/test-plane-refs.ts",
     "test:mcp-display": "bun scripts/test-mcp-display.ts",
     "test:readonly-aggregation": "bun scripts/test-readonly-aggregation.ts",
@@ -62,8 +62,8 @@
     "shiki": "^4.3.1"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=0.74.0",
-    "@earendil-works/pi-tui": ">=0.74.0",
+    "@earendil-works/pi-coding-agent": ">=0.84.0",
+    "@earendil-works/pi-tui": ">=0.84.0",
     "@sinclair/typebox": "*"
   },
   "pi": {
@@ -73,8 +73,8 @@
     ]
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "latest",
-    "@earendil-works/pi-tui": "latest",
+    "@earendil-works/pi-coding-agent": "^0.84.1",
+    "@earendil-works/pi-tui": "^0.84.1",
     "@sinclair/typebox": "latest",
     "@types/node": "^25.6.0",
     "typescript": "^6.0.2"
